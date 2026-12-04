@@ -1,3 +1,4 @@
+import { getCostar } from "@/lib/costar";
 import { rpc, supabase, type Market } from "@/lib/supabase";
 import { centroid } from "@/lib/geo";
 import { parseMuniName } from "@/lib/names";
@@ -8,7 +9,7 @@ import { parseMuniName } from "@/lib/names";
  * Grain: counties, census tracts and municipalities (county subdivisions: cities, villages, towns).
  */
 
-export const SOURCES = ["acs", "boundaries", "zillow", "permits", "laus", "fmr"] as const;
+export const SOURCES = ["acs", "boundaries", "zillow", "permits", "laus", "fmr", "pipeline"] as const;
 export type Source = (typeof SOURCES)[number];
 type Level = "tract" | "county" | "cousub";
 
@@ -502,6 +503,33 @@ async function ingestPermits(m: Market) {
 }
 
 // ---------------------------------------------------------------- dispatcher
+/** Geocode CoStar under-construction projects with Mapbox, biased to the market's counties. */
+async function geocodePipeline(m: Market) {
+  const token = process.env.MAPBOX_SECRET_TOKEN || process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
+  if (!token) throw new Error("NEXT_PUBLIC_MAPBOX_TOKEN is not set");
+  const c = await getCostar(m.id);
+  if (!c.pipeline.length) return { rows: 0, message: "No CoStar pipeline loaded" };
+  // Rough box around the market (about 45 miles from its center), so street-only addresses resolve locally.
+  const bbox = [m.center_lng - 0.75, m.center_lat - 0.55, m.center_lng + 0.75, m.center_lat + 0.55].map((v) => v.toFixed(3)).join(",");
+  const out: { id: number; lat: number | null; lng: number | null; note: string }[] = [];
+  for (const p of c.pipeline) {
+    const q = `${p.address ?? p.name}, WI`;
+    const url = `https://api.mapbox.com/search/geocode/v6/forward?q=${encodeURIComponent(q)}&country=us&bbox=${bbox}&proximity=${m.center_lng},${m.center_lat}&limit=1&types=address,street&access_token=${token}`;
+    try {
+      const j = await getJSON<any>(url);
+      const f = j.features?.[0];
+      if (f) out.push({ id: p.id, lng: f.geometry.coordinates[0], lat: f.geometry.coordinates[1], note: `${f.properties?.feature_type ?? ""}: ${f.properties?.full_address ?? f.properties?.name ?? ""}`.slice(0, 200) });
+      else out.push({ id: p.id, lat: null, lng: null, note: "not found" });
+    } catch (e) {
+      out.push({ id: p.id, lat: null, lng: null, note: String(e instanceof Error ? e.message : e).slice(0, 200) });
+    }
+  }
+  await rpc("costar_set_coords", { p_rows: out });
+  const ok = out.filter((o) => o.lat !== null);
+  const street = out.filter((o) => o.note.startsWith("street"));
+  return { rows: ok.length, message: `Geocoded ${ok.length} of ${out.length} projects${street.length ? ` (${street.length} to street level only)` : ""}` };
+}
+
 export async function runSource(source: Source, m: Market) {
   try {
     const out =
@@ -510,6 +538,7 @@ export async function runSource(source: Source, m: Market) {
       : source === "fmr" ? await ingestFmr(m)
       : source === "zillow" ? await ingestZillow(m)
       : source === "laus" ? await ingestLaus(m)
+      : source === "pipeline" ? await geocodePipeline(m)
       : await ingestPermits(m);
     await rpc("log_ingest", { p_source: source, p_market: m.id, p_status: "ok", p_rows: out.rows, p_message: out.message });
     return { source, market: m.id, status: "ok", ...out };

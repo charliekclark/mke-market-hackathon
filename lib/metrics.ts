@@ -53,6 +53,10 @@ export const AREA_EXTRAS: { key: string; label: string; fmt: Fmt; source: string
   { key: "permits_5yr_total", label: "Units permitted, last 5 yrs", fmt: "int", source: "Census BPS, place" },
   { key: "permits_5yr_5_plus", label: "5+ unit bldg units permitted, 5 yrs", fmt: "int", source: "Census BPS, place" },
   { key: "laus_rate", label: "Unemployment rate (BLS, cities 25k+)", fmt: "pct", source: "BLS LAUS, city" },
+  { key: "costar_rent", label: "Asking rent / unit (CoStar submarket)", fmt: "usd", source: "CoStar, by submarket — municipality shows its submarket" },
+  { key: "costar_vacancy", label: "Apartment vacancy (CoStar submarket)", fmt: "pct", source: "CoStar, by submarket — municipality shows its submarket" },
+  { key: "costar_rent_growth", label: "Asking rent growth, 12 mo (CoStar)", fmt: "pct", source: "CoStar, by submarket — municipality shows its submarket" },
+  { key: "costar_cap_rate", label: "Market cap rate (CoStar submarket)", fmt: "pct", source: "CoStar, by submarket — municipality shows its submarket" },
 ];
 
 export const AREA_METRICS: { key: string; label: string; fmt: Fmt; source: string }[] = [

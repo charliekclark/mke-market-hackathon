@@ -5,6 +5,8 @@ import type { Market, Site } from "@/lib/supabase";
 import type { AreaRow } from "@/lib/data";
 import { AREA_METRICS, METRICS, areaMetricDef, fmt, metricDef } from "@/lib/metrics";
 import { GIS_OVERLAYS, SUBMARKET_PRESETS } from "@/config/region";
+import { CostarCard } from "@/components/CostarCard";
+import type { Costar } from "@/lib/costar";
 
 const TOKEN = process.env.NEXT_PUBLIC_MAPBOX_TOKEN;
 // Navy sequential ramp (Lab primary) and a navy ↔ gold diverging ramp for change.
@@ -65,6 +67,8 @@ export function Explorer({ markets, initialMarket }: { markets: Market[]; initia
   const [selected, setSelected] = useState<string[]>([]);
   const [query, setQuery] = useState("");
   const [sites, setSites] = useState<Site[]>([]);
+  const [costar, setCostar] = useState<Costar | null>(null);
+  const [showPipeline, setShowPipeline] = useState(true);
 
   const [radiusForm, setRadiusForm] = useState({ address: "", miles: "2" });
   const [radius, setRadius] = useState<Radius | null>(null);
@@ -108,6 +112,10 @@ export function Explorer({ markets, initialMarket }: { markets: Market[]; initia
       m.addLayer({ id: "radius-line", type: "line", source: "radius", paint: { "line-color": NAVY, "line-width": 2, "line-dasharray": [2, 2] } });
       m.addSource("sites", { type: "geojson", data: empty });
       m.addLayer({ id: "sites-pt", type: "circle", source: "sites", paint: { "circle-radius": 6, "circle-color": NAVY, "circle-stroke-color": GOLD, "circle-stroke-width": 2 } });
+      m.addSource("pipeline", { type: "geojson", data: empty });
+      m.addLayer({ id: "pipeline-pt", type: "circle", source: "pipeline", paint: {
+        "circle-radius": ["interpolate", ["linear"], ["get", "units"], 20, 5, 400, 13],
+        "circle-color": GOLD, "circle-stroke-color": NAVY, "circle-stroke-width": 1.5, "circle-opacity": 0.9 } });
 
       for (const src of ["tracts", "zips", "areas"]) {
         m.on("mousemove", `${src}-fill`, (e) => {
@@ -130,6 +138,13 @@ export function Explorer({ markets, initialMarket }: { markets: Market[]; initia
         const g = e.features?.[0]?.properties?.geoid as string | undefined;
         if (g) setSelected((s) => (s.includes(g) ? s.filter((x) => x !== g) : [...s, g]));
       });
+      m.on("click", "pipeline-pt", (e) => {
+        const p = e.features?.[0]?.properties as any;
+        if (p) new mapboxgl.Popup({ offset: 10 }).setLngLat((e.features![0].geometry as any).coordinates)
+          .setHTML(`<strong>${esc(p.name)}</strong><br/>${esc(p.address ?? "")}<br/>${p.units} units · ${p.stories ?? "?"} stories · ${"★".repeat(Number(p.rating) || 0)}<br/>Start ${esc(p.start_date ?? "")} · Complete ${esc(p.completion ?? "")}<br/>${esc(p.developer ?? p.owner ?? "")}<br/><span style="color:#777">Under construction · CoStar</span>`).addTo(m);
+      });
+      m.on("mouseenter", "pipeline-pt", () => { m.getCanvas().style.cursor = "pointer"; });
+      m.on("mouseleave", "pipeline-pt", () => { m.getCanvas().style.cursor = ""; });
       m.on("click", "sites-pt", (e) => {
         const p = e.features?.[0]?.properties as any;
         if (p) new mapboxgl.Popup({ offset: 10 }).setLngLat((e.features![0].geometry as any).coordinates).setHTML(`<strong>${esc(p.name)}</strong><br/>${esc(p.address ?? "")}`).addTo(m);
@@ -154,6 +169,7 @@ export function Explorer({ markets, initialMarket }: { markets: Market[]; initia
       setAreas(a.areas ?? []); setMetroZ(a.metro ?? []);
       setGeo({ areas: ag, tracts: t, zips: z });
     });
+    fetch(`/api/costar?market=${marketId}`).then((r) => r.json()).then(setCostar).catch(() => setCostar(null));
     if (map.current && market) map.current.flyTo({ center: [market.center_lng, market.center_lat], zoom: market.zoom, duration: 800 });
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [marketId]);
@@ -193,9 +209,12 @@ export function Explorer({ markets, initialMarket }: { markets: Market[]; initia
     if (!ready || !m) return;
     (m.getSource("sites") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: sites.map((s) => ({ type: "Feature", geometry: { type: "Point", coordinates: [s.lng, s.lat] }, properties: s })) } as any);
     m.setLayoutProperty("sites-pt", "visibility", showSites ? "visible" : "none");
+    (m.getSource("pipeline") as mapboxgl.GeoJSONSource).setData({ type: "FeatureCollection", features: (costar?.pipeline ?? []).filter((p) => p.lat && p.lng)
+      .map((p) => ({ type: "Feature", geometry: { type: "Point", coordinates: [p.lng, p.lat] }, properties: p })) } as any);
+    m.setLayoutProperty("pipeline-pt", "visibility", showPipeline ? "visible" : "none");
     for (const o of GIS_OVERLAYS) m.setLayoutProperty(`ov-${o.id}`, "visibility", overlays.includes(o.id) ? "visible" : "none");
     (m.getSource("radius") as mapboxgl.GeoJSONSource).setData((radius ? circle(radius.center.lng, radius.center.lat, radius.radius_miles) : { type: "FeatureCollection", features: [] }) as any);
-  }, [ready, sites, showSites, overlays, radius]);
+  }, [ready, sites, showSites, overlays, radius, costar, showPipeline]);
 
   useEffect(() => {
     const m = map.current;
@@ -364,6 +383,9 @@ export function Explorer({ markets, initialMarket }: { markets: Market[]; initia
             <input type="checkbox" checked={overlays.includes(o.id)} onChange={(e) => setOverlays((s) => (e.target.checked ? [...s, o.id] : s.filter((x) => x !== o.id)))} /> {o.name}
           </label>
         ))}
+        {!!costar?.pipeline.length && (
+          <label className="check"><input type="checkbox" checked={showPipeline} onChange={(e) => setShowPipeline(e.target.checked)} /> Under construction ({costar.pipeline.filter((p) => p.lat).length} of {costar.pipeline.length} mapped, CoStar)</label>
+        )}
         {sites.length > 0 && <label className="check"><input type="checkbox" checked={showSites} onChange={(e) => setShowSites(e.target.checked)} /> Show pinned sites</label>}
 
         <form className="card" onSubmit={runRadius} style={{ display: "flex", flexDirection: "column", gap: 10 }}>
@@ -395,7 +417,7 @@ export function Explorer({ markets, initialMarket }: { markets: Market[]; initia
             <div style={{ color: "var(--foreground)", fontWeight: 600 }}>{legend.title}</div>
             <div className="ramp">{legend.colors.map((c) => <span key={c} style={{ background: c }} />)}</div>
             <div className="ends"><span>{legend.labels[0]}</span><span>{legend.labels[1]}</span></div>
-            <div className="meta" style={{ marginTop: 4 }}>Sources: Census ACS and TIGERweb, Zillow Research, BLS, Census BPS</div>
+            <div className="meta" style={{ marginTop: 4 }}>{metric.startsWith("costar_") && layer === "areas" ? "Source: CoStar submarkets, assigned to municipalities" : "Sources: Census ACS and TIGERweb, Zillow Research, BLS, Census BPS"}</div>
           </div>
         )}
       </div>
@@ -403,6 +425,7 @@ export function Explorer({ markets, initialMarket }: { markets: Market[]; initia
       <aside className="map-panel">
         {radius && <RadiusCard r={radius} onClose={() => setRadius(null)} />}
         <SelectionPanel sel={sel} all={areas} metroZ={metroZ} onRemove={toggle} />
+        <CostarCard costar={costar} sel={sel} />
       </aside>
     </div>
   );

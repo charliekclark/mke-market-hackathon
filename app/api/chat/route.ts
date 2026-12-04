@@ -6,6 +6,7 @@ import { getAreas, getMarketSummary, topTracts } from "@/lib/data";
 import { geocode, radiusSummary } from "@/lib/radius";
 import { AREA_METRICS, METRICS, METRIC_KEYS } from "@/lib/metrics";
 import { DEFAULT_MARKET } from "@/config/region";
+import { getCostar } from "@/lib/costar";
 
 export const maxDuration = 120;
 export const dynamic = "force-dynamic";
@@ -17,6 +18,7 @@ Answer questions about the Milwaukee metro (Milwaukee, Waukesha, Ozaukee and Was
 - HUD Fair Market Rents (county)
 - BLS Local Area Unemployment Statistics (counties; cities of 25,000+)
 - Census Building Permits Survey (county and municipality, annual units)
+- CoStar multifamily (licensed): submarket snapshots, market history/forecast by quality slice, under-construction pipeline. CoStar submarkets do not match municipal borders; say which submarket a figure covers.
 
 Rules:
 - Use tools for every number. Never invent figures; if data is missing, say which source hasn't been loaded.
@@ -145,6 +147,31 @@ function tools() {
           out.push(...(data ?? []));
         }
         return out.length ? JSON.stringify(out) : "No Zillow series for those places (Zillow does not cover every small municipality).";
+      },
+    }),
+    betaTool({
+      name: "costar_submarkets",
+      description: "CoStar multifamily submarket snapshot (units, vacancy, asking/effective rent, rent growth, under construction, absorption, cap rate, sale price/unit). Optionally filter by CoStar market name (e.g. 'Milwaukee - WI USA', 'Madison - WI USA').",
+      inputSchema: { type: "object", properties: { costar_market: { type: "string" } }, additionalProperties: false },
+      run: async ({ costar_market }) => {
+        const c = await getCostar(DEFAULT_MARKET);
+        const rows = c.submarkets.filter((s) => !costar_market || s.costar_market.toLowerCase().includes(String(costar_market).toLowerCase()));
+        return rows.length ? JSON.stringify({ as_of: c.submarkets_as_of, rows }) : "No CoStar submarket data loaded for that market.";
+      },
+    }),
+    betaTool({
+      name: "costar_market_trends",
+      description: "CoStar Milwaukee market annual history and forecast (2014-2030 plus YTD) by quality slice ('all','4-5','3','1-2'), plus the under-construction pipeline if include_pipeline.",
+      inputSchema: {
+        type: "object",
+        properties: { slice: { type: "string", enum: ["all", "4-5", "3", "1-2"] }, include_pipeline: { type: "boolean" } },
+        additionalProperties: false,
+      },
+      run: async ({ slice, include_pipeline }) => {
+        const c = await getCostar(DEFAULT_MARKET);
+        const trends = c.trends.filter((t) => t.slice === (slice ?? "all"));
+        if (!trends.length) return "No CoStar trend data loaded.";
+        return JSON.stringify({ as_of: c.trends_as_of, trends, pipeline: include_pipeline ? c.pipeline.map(({ lat, lng, ...p }: any) => p) : undefined });
       },
     }),
   ];

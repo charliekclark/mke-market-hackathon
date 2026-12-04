@@ -1,3 +1,4 @@
+import { getCostar, costarForArea } from "@/lib/costar";
 import { supabase, type Market, type Site } from "@/lib/supabase";
 import { METRIC_KEYS } from "@/lib/metrics";
 import { parseMuniName } from "@/lib/names";
@@ -78,12 +79,13 @@ export type AreaRow = Record<string, any> & {
 };
 
 export async function getAreas(marketId: string): Promise<AreaRow[]> {
-  const [a, z, p, l] = await Promise.all([
+  const [a, z, p, l, cs] = await Promise.all([
     supabase.from("acs_geo").select(`geoid,name,year,county_fips,lat,lng,population_prior,households,total_units,${METRIC_KEYS.join(",")}`)
       .eq("market_id", marketId).eq("level", "cousub").gt("population", 0).order("population", { ascending: false }),
     supabase.from("zillow_latest").select("index,area_geoid,month,value,value_12m_ago").eq("market_id", marketId).eq("region_type", "city"),
     supabase.from("permits").select("geoid,year,units_total,units_5_plus").eq("market_id", marketId).eq("level", "cousub"),
     supabase.from("laus").select("geoid,month,unemployment_rate").eq("market_id", marketId).eq("level", "cousub").order("month", { ascending: false }).limit(2000),
+    getCostar(marketId),
   ]);
   if (a.error) throw a.error;
   const zl = new Map<string, any>();
@@ -110,6 +112,7 @@ export async function getAreas(marketId: string): Promise<AreaRow[]> {
       permits_5yr_total: pr.length ? pr.filter((x) => last5.has(x.year)).reduce((s, x) => s + Number(x.units_total), 0) : null,
       permits_5yr_5_plus: pr.length ? pr.filter((x) => last5.has(x.year)).reduce((s, x) => s + Number(x.units_5_plus), 0) : null,
       laus_rate: lr?.unemployment_rate ?? null, laus_month: lr?.month ?? null,
+      ...costarForArea(base, county, cs.submarkets),
     } as AreaRow;
   });
 }

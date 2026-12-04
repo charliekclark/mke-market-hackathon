@@ -1,5 +1,6 @@
 import { supabase, getMarkets } from "@/lib/supabase";
 import { IngestPanel } from "@/components/IngestPanel";
+import { CostarUpload } from "@/components/CostarUpload";
 
 export const dynamic = "force-dynamic";
 
@@ -9,6 +10,7 @@ const SOURCES = [
   { id: "zillow", name: "Zillow ZORI + ZHVI", detail: "Monthly asking-rent index (ZORI) and home value index (ZHVI) by metro, city and ZIP, last 6 years. Cities are matched to municipalities by name; needs ACS first.", cadence: "Monthly", key: "None", url: "https://www.zillow.com/research/data/" },
   { id: "permits", name: "Census Building Permits Survey", detail: "Annual residential units permitted by county and municipality, split 1 / 2–4 / 5+ units.", cadence: "Annual", key: "None", url: "https://www.census.gov/construction/bps/" },
   { id: "laus", name: "BLS Local Area Unemployment", detail: "Monthly unemployment rate and labor force for counties and for cities of 25,000+, last 10 years.", cadence: "Monthly", key: "Optional BLS_API_KEY", url: "https://www.bls.gov/lau/" },
+  { id: "pipeline", name: "Geocode CoStar pipeline", detail: "Places CoStar's under-construction projects on the map (Mapbox geocoding). Run after loading a CoStar report.", cadence: "With each CoStar report", key: "Mapbox token", url: "https://docs.mapbox.com/api/search/geocoding/" },
   { id: "fmr", name: "HUD Fair Market Rents", detail: "Studio–4BR FMRs by county, the 40th-percentile gross rent HUD uses for vouchers.", cadence: "Annual (October FY)", key: "HUD_API_TOKEN (free)", url: "https://www.huduser.gov/portal/datasets/fmr.html" },
 ];
 
@@ -21,7 +23,7 @@ export default async function Page() {
         <p className="lab-eyebrow">Data</p>
         <h2 className="lab-h2" style={{ marginTop: 8 }}>Data sources</h2>
         <span className="lab-gold-rule" />
-        <p className="lab-lead lab-muted">Every figure in this tool comes from a free public source, cached in Supabase and refreshed on a schedule.</p>
+        <p className="lab-lead lab-muted">Public sources are cached in Supabase and refreshed on a schedule; CoStar figures come from licensed exports uploaded below.</p>
       </div>
 
       <div className="card" style={{ overflowX: "auto" }}>
@@ -43,6 +45,13 @@ export default async function Page() {
         <h3 className="lab-h3">Load data</h3>
         <span className="lab-gold-rule" style={{ marginLeft: 0 }} />
         <IngestPanel markets={markets.map((m) => ({ id: m.id, name: m.name }))} sources={SOURCES.map((s) => ({ id: s.id, name: s.name }))} />
+      </div>
+
+      <div className="section">
+        <h3 className="lab-h3">CoStar (licensed)</h3>
+        <span className="lab-gold-rule" style={{ marginLeft: 0 }} />
+        <p className="muted">CoStar submarket exports feed the Market report page and the CoStar metrics on the map. The data stays in a locked table that only the server can read.</p>
+        <CostarUpload />
       </div>
 
       <div className="section">
