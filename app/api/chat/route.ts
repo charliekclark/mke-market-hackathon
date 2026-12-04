@@ -175,14 +175,15 @@ async function chatNvidia(messages: ChatMessage[], context?: string): Promise<st
     if (!msg) throw new Error("NVIDIA API returned no message");
     convo.push(msg);
     if (!msg.tool_calls?.length) return msg.content || "(no answer)";
-    for (const call of msg.tool_calls) {
+    const results = await Promise.all(msg.tool_calls.map(async (call: any) => {
       let out: string;
       try {
         const tool = byName.get(call.function.name);
         out = tool ? String(await tool.run(JSON.parse(call.function.arguments || "{}"))) : `Unknown tool ${call.function.name}`;
       } catch (e) { out = `Tool error: ${e instanceof Error ? e.message : String(e)}`; }
-      convo.push({ role: "tool", tool_call_id: call.id, content: out.slice(0, 60000) });
-    }
+      return { role: "tool", tool_call_id: call.id, content: out.slice(0, 60000) };
+    }));
+    convo.push(...results);
   }
   return "I couldn't finish that within the tool-call limit. Try a narrower question.";
 }
