@@ -153,7 +153,49 @@ function tools() {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
+const NVIDIA_URL = process.env.NVIDIA_BASE_URL ?? "https://integrate.api.nvidia.com/v1";
+const NVIDIA_MODEL = process.env.NVIDIA_MODEL ?? "nvidia/nemotron-3.5-lightning-30b-a3b";
+
+/** Nemotron via NVIDIA's OpenAI-compatible API: same tools, plain tool-calling loop. */
+async function chatNvidia(messages: ChatMessage[], context?: string): Promise<string> {
+  const defs = tools() as any[];
+  const byName = new Map(defs.map((t) => [t.name, t]));
+  const oaTools = defs.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+  const system = context ? `${SYSTEM}\n\nThe user currently has these municipalities selected on the map: ${context}` : SYSTEM;
+  const convo: any[] = [{ role: "system", content: system }, ...messages.slice(-20).map((m) => ({ role: m.role, content: m.content }))];
+  for (let i = 0; i < 8; i++) {
+    const r = await fetch(`${NVIDIA_URL}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.NVIDIA_API_KEY}` },
+      body: JSON.stringify({ model: NVIDIA_MODEL, messages: convo, tools: oaTools, tool_choice: "auto", temperature: 0.2, max_tokens: 4096 }),
+    });
+    const body = await r.text();
+    if (!r.ok) throw new Error(`NVIDIA API ${r.status}: ${body.slice(0, 300)}`);
+    const msg = JSON.parse(body).choices?.[0]?.message;
+    if (!msg) throw new Error("NVIDIA API returned no message");
+    convo.push(msg);
+    if (!msg.tool_calls?.length) return msg.content || "(no answer)";
+    for (const call of msg.tool_calls) {
+      let out: string;
+      try {
+        const tool = byName.get(call.function.name);
+        out = tool ? String(await tool.run(JSON.parse(call.function.arguments || "{}"))) : `Unknown tool ${call.function.name}`;
+      } catch (e) { out = `Tool error: ${e instanceof Error ? e.message : String(e)}`; }
+      convo.push({ role: "tool", tool_call_id: call.id, content: out.slice(0, 60000) });
+    }
+  }
+  return "I couldn't finish that within the tool-call limit. Try a narrower question.";
+}
+
 export async function POST(req: NextRequest) {
+  if (process.env.NVIDIA_API_KEY) {
+    try {
+      const { messages, context } = (await req.json()) as { messages: ChatMessage[]; context?: string };
+      return NextResponse.json({ reply: await chatNvidia(messages, context) });
+    } catch (e) {
+      return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
+    }
+  }
   if (!process.env.ANTHROPIC_API_KEY) {
     return NextResponse.json({ error: "Chat is not configured yet: add ANTHROPIC_API_KEY in the Vercel project settings." }, { status: 503 });
   }
