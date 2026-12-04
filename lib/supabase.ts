@@ -2,9 +2,11 @@ import { createClient } from "@supabase/supabase-js";
 
 const url = process.env.NEXT_PUBLIC_SUPABASE_URL!;
 const anon = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!;
+/** Postgres schema holding this app's tables (lets it share a Supabase project with other apps). */
+export const DB_SCHEMA = process.env.NEXT_PUBLIC_SUPABASE_SCHEMA || "mke";
 
-/** Read-only client (RLS allows select on every public table). */
-export const supabase = createClient(url, anon, { auth: { persistSession: false } });
+/** Read-only client (RLS allows select on every table in the schema). */
+export const supabase = createClient(url, anon, { auth: { persistSession: false }, db: { schema: DB_SCHEMA } });
 
 export type Market = {
   id: string;
