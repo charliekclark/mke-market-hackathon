@@ -17,7 +17,7 @@ export async function GET(req: NextRequest) {
       const { data, error } = await supabase
         .from("acs_geo")
         .select(`geoid,name,year,geometry,${METRIC_KEYS.join(",")}`)
-        .eq("market_id", market).eq("level", level).not("geometry", "is", null)
+        .eq("market_id", market).eq("level", level).not("geometry", "is", null).gt("population", 0)
         .range(from, from + 999);
       if (error) return NextResponse.json({ error: error.message }, { status: 500 });
       // Feature ids must be numbers for feature-state: tract → last 9 digits; municipality → county + cousub (8 digits).

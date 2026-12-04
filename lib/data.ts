@@ -80,7 +80,7 @@ export type AreaRow = Record<string, any> & {
 export async function getAreas(marketId: string): Promise<AreaRow[]> {
   const [a, z, p, l] = await Promise.all([
     supabase.from("acs_geo").select(`geoid,name,year,county_fips,lat,lng,population_prior,households,total_units,${METRIC_KEYS.join(",")}`)
-      .eq("market_id", marketId).eq("level", "cousub").order("population", { ascending: false }),
+      .eq("market_id", marketId).eq("level", "cousub").gt("population", 0).order("population", { ascending: false }),
     supabase.from("zillow_latest").select("index,area_geoid,month,value,value_12m_ago").eq("market_id", marketId).eq("region_type", "city"),
     supabase.from("permits").select("geoid,year,units_total,units_5_plus").eq("market_id", marketId).eq("level", "cousub"),
     supabase.from("laus").select("geoid,month,unemployment_rate").eq("market_id", marketId).eq("level", "cousub").order("month", { ascending: false }).limit(2000),
