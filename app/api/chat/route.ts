@@ -153,7 +153,7 @@ function tools() {
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const NVIDIA_URL = process.env.NVIDIA_BASE_URL ?? "https://integrate.api.nvidia.com/v1";
-const NVIDIA_MODEL = process.env.NVIDIA_MODEL ?? "nvidia/nemotron-3.5-lightning-30b-a3b";
+const NVIDIA_MODEL = process.env.NVIDIA_MODEL ?? "nvidia/nemotron-3-ultra-550b-a55b";
 
 /** Nemotron via NVIDIA's OpenAI-compatible API: same tools, plain tool-calling loop. */
 async function chatNvidia(messages: ChatMessage[], context?: string): Promise<string> {
