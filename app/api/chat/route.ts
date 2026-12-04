@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 import { NextRequest, NextResponse } from "next/server";
 import { getMarkets, supabase } from "@/lib/supabase";
@@ -189,40 +188,13 @@ async function chatNvidia(messages: ChatMessage[], context?: string): Promise<st
 }
 
 export async function POST(req: NextRequest) {
-  if (process.env.NVIDIA_API_KEY) {
-    try {
-      const { messages, context } = (await req.json()) as { messages: ChatMessage[]; context?: string };
-      return NextResponse.json({ reply: await chatNvidia(messages, context) });
-    } catch (e) {
-      return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
-    }
+  if (!process.env.NVIDIA_API_KEY) {
+    return NextResponse.json({ error: "Chat is not configured yet: add NVIDIA_API_KEY in the Vercel project settings and redeploy." }, { status: 503 });
   }
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: "Chat is not configured yet: add ANTHROPIC_API_KEY in the Vercel project settings." }, { status: 503 });
-  }
-  const { messages, context } = (await req.json()) as { messages: ChatMessage[]; context?: string };
-  const client = new Anthropic();
   try {
-    const final = await client.beta.messages.toolRunner({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      thread: false,
-      max_iterations: 12,
-      system: context ? `${SYSTEM}\n\nThe user currently has these municipalities selected on the map: ${context}` : SYSTEM,
-      tools: tools(),
-      messages: messages.slice(-20).map((m) => ({ role: m.role, content: m.content })),
-    } as any);
-    if (final.stop_reason === "refusal") return NextResponse.json({ reply: "The model declined to answer that request." });
-    const reply = final.content.flatMap((b: any) => (b.type === "text" ? [b.text] : [])).join("\n\n");
-    return NextResponse.json({ reply: reply || "(no answer)" });
+    const { messages, context } = (await req.json()) as { messages: ChatMessage[]; context?: string };
+    return NextResponse.json({ reply: await chatNvidia(messages, context) });
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return NextResponse.json({ error: "Rate limited — try again shortly." }, { status: 429 });
-    if (e instanceof Anthropic.AuthenticationError) return NextResponse.json({ error: "ANTHROPIC_API_KEY is invalid." }, { status: 500 });
-    if (e instanceof Anthropic.APIError) return NextResponse.json({ error: `Claude API error ${e.status}: ${e.message}` }, { status: 502 });
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
+    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
   }
 }
