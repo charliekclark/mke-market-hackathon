@@ -1,0 +1,49 @@
+<!-- @dsCard height=288 -->
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI in Real Estate Lab</title>
+<style>
+  html, body { margin:0; height:100%; }
+  body { background:var(--background); color:var(--foreground); font-family:var(--font-sans); overflow:hidden; }
+  .cover { position:relative; height:288px; overflow:hidden; }
+  .art { position:absolute; top:0; left:480px; width:480px; height:288px; overflow:hidden; }
+  .art svg { display:block; width:480px; height:288px; }
+  .navy { fill:var(--sidebar-accent); }
+  .gold { fill:var(--gold); }
+  .tint { fill:var(--accent); }
+  .ink { fill:var(--foreground); }
+  .blk { rx:var(--radius-md); }
+  .rule { fill:var(--gold); }
+  .words { position:absolute; left:var(--space-6); bottom:var(--space-6); max-width:440px; }
+  .name { margin:0; font-family:var(--font-display); font-weight:400; font-size:80px; line-height:.95; letter-spacing:-.01em; color:var(--foreground); }
+  .tag { margin:var(--space-3) 0 0 2px; font-size:14px; line-height:20px; color:var(--muted-foreground); }
+</style>
+</head>
+<body>
+<div class="cover">
+<div class="art" aria-hidden="true">
+<svg viewBox="0 0 480 288" width="480" height="288">
+<!--
+  blocks      sidebar-accent navy 224×272 bled off the top (the brand, largest) · gold 96×96 · accent tint 256×112 bled off the right · foreground ink 144×96 bled off the right — ≈35% of 960×288
+  arrangement one tall navy slab with satellites, like the hero band; bottoms on one line space-6 above the edge, space-4 gutters
+  pattern     hairline rules, from "the gold rule is the system's one ornament" (editorial serif, flat, borders not shadows): three 3px gold rules on the slab, 96 and 64 wide
+  scales      sides in space-4/space-8 multiples; gutters space-4; rule pitch space-4; corners radius-md
+-->
+<rect class="navy blk" x="0" y="-8" width="224" height="272" rx="4"/>
+<rect class="tint blk" x="240" y="40" width="256" height="112" rx="4"/>
+<rect class="gold blk" x="240" y="168" width="96" height="96" rx="4"/>
+<rect class="ink blk" x="352" y="168" width="144" height="96" rx="4"/>
+<rect class="rule" x="32" y="200" width="96" height="3"/>
+<rect class="rule" x="32" y="216" width="64" height="3"/>
+<rect class="rule" x="32" y="232" width="96" height="3"/>
+</svg>
+</div>
+<div class="words">
+<h1 class="name">AI in Real Estate Lab</h1>
+<p class="tag">A research and industry collaborative at Marquette University.</p>
+</div>
+</div>
+</body>
+</html>

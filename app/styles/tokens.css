@@ -1,0 +1,174 @@
+/* AI in Real Estate Lab — generated from tokens.json */
+:root, [data-theme="light"] {
+  --background: oklch(98.5% 0.004 90); /* Page ground. Warm off-white in light; deep navy in dark. */
+  --foreground: oklch(23.5% 0.045 256); /* Body text and H2s on background and card. */
+  --card: oklch(100% 0 0); /* Partner tiles and any raised surface. */
+  --card-foreground: oklch(23.5% 0.045 256); /* Text on card. */
+  --popover: oklch(100% 0 0); /* Menus and popovers. */
+  --popover-foreground: oklch(23.5% 0.045 256); /* Text on popover. */
+  --primary: oklch(31.5% 0.093 258); /* Marquette navy: header bar, hero band, tile titles. Flips to gold in dark. */
+  --primary-foreground: oklch(98.5% 0.006 90); /* Text on primary (header, hero). */
+  --secondary: oklch(94.5% 0.012 250); /* Quiet buttons and chips. */
+  --secondary-foreground: oklch(31.5% 0.093 258); /* Text on secondary. */
+  --muted: oklch(95.5% 0.008 250); /* Recessed panels, image placeholders. */
+  --muted-foreground: oklch(50.5% 0.033 256); /* Secondary copy, footer line, default eyebrow color. Legible on background, card and muted. */
+  --accent: oklch(93% 0.03 250); /* Hover fills and soft highlights. */
+  --accent-foreground: oklch(31.5% 0.093 258); /* Text on accent. */
+  --gold: oklch(87% 0.18 90); /* Marquette gold: CTA buttons, the 3px gold rule, eyebrows on navy. Never body text on the light ground. */
+  --gold-foreground: oklch(25.5% 0.06 258); /* Text on gold (button labels). */
+  --destructive: oklch(55.2% 0.216 27); /* Errors and destructive actions only. */
+  --destructive-foreground: oklch(98.5% 0.003 248); /* Text on destructive. */
+  --success: oklch(55% 0.15 150); /* Success states only. */
+  --border: oklch(90% 0.014 252); /* 1px hairlines: tile borders, dividers. */
+  --input: oklch(90% 0.014 252); /* Form field borders. */
+  --ring: oklch(31.5% 0.093 258); /* Focus ring (1px, focus-visible). */
+  --chart-1: oklch(31.5% 0.093 258); /* Chart series 1. */
+  --chart-2: oklch(85.5% 0.164 90); /* Chart series 2. */
+  --chart-3: oklch(55% 0.07 250); /* Chart series 3. */
+  --chart-4: oklch(70% 0.1 200); /* Chart series 4. */
+  --chart-5: oklch(45% 0.11 268); /* Chart series 5. */
+  --sidebar: oklch(31.5% 0.093 258); /* Member-portal sidebar ground (navy). */
+  --sidebar-foreground: oklch(98.5% 0.006 90); /* Text on sidebar. */
+  --sidebar-primary: oklch(85.5% 0.164 90); /* Active nav item fill in the sidebar (gold). */
+  --sidebar-primary-foreground: oklch(25.5% 0.06 258); /* Text on sidebar-primary. */
+  --sidebar-accent: oklch(37% 0.09 258); /* Sidebar hover fill; also the 1px hover outline on tiles. */
+  --sidebar-accent-foreground: oklch(98.5% 0.006 90); /* Text on sidebar-accent. */
+  --sidebar-border: oklch(40% 0.08 258); /* Dividers inside the sidebar. */
+  --sidebar-ring: oklch(85.5% 0.164 90); /* Focus ring inside the sidebar. */
+  --shadow-tile: 0 1px 2px oklch(30% 0.09 254 / 0.08), 0 12px 32px -18px oklch(30% 0.09 254 / 0.35); /* Partner tiles: a soft navy-tinted lift, never grey. */
+  --shadow-tile-hover: 0 0 0 1px oklch(37% 0.09 258); /* Tile hover: a 1px sidebar-accent outline. */
+}
+[data-theme="dark"] {
+  --background: oklch(19% 0.04 258);
+  --foreground: oklch(97% 0.006 90);
+  --card: oklch(24.5% 0.05 258);
+  --card-foreground: oklch(97% 0.006 90);
+  --popover: oklch(24.5% 0.05 258);
+  --popover-foreground: oklch(97% 0.006 90);
+  --primary: oklch(85.5% 0.164 90);
+  --primary-foreground: oklch(22% 0.05 258);
+  --secondary: oklch(30% 0.06 258);
+  --secondary-foreground: oklch(97% 0.006 90);
+  --muted: oklch(30% 0.06 258);
+  --muted-foreground: oklch(75% 0.03 256);
+  --accent: oklch(32% 0.065 258);
+  --accent-foreground: oklch(97% 0.006 90);
+  --gold: oklch(87% 0.18 90);
+  --gold-foreground: oklch(22% 0.05 258);
+  --destructive: oklch(65% 0.19 25);
+  --destructive-foreground: oklch(98% 0.003 248);
+  --success: oklch(70% 0.15 150);
+  --border: oklch(100% 0 0 / 0.14);
+  --input: oklch(100% 0 0 / 0.18);
+  --ring: oklch(85.5% 0.164 90);
+  --chart-1: oklch(85.5% 0.164 90);
+  --chart-2: oklch(70% 0.1 220);
+  --chart-3: oklch(60% 0.12 268);
+  --chart-4: oklch(75% 0.13 150);
+  --chart-5: oklch(70% 0.16 30);
+  --sidebar: oklch(24.5% 0.05 258);
+  --sidebar-foreground: oklch(97% 0.006 90);
+  --sidebar-primary: oklch(85.5% 0.164 90);
+  --sidebar-primary-foreground: oklch(22% 0.05 258);
+  --sidebar-accent: oklch(32% 0.065 258);
+  --sidebar-accent-foreground: oklch(97% 0.006 90);
+  --sidebar-border: oklch(100% 0 0 / 0.14);
+  --sidebar-ring: oklch(85.5% 0.164 90);
+}
+:root {
+  --space-1: 4px; /* Icon gaps. */
+  --space-2: 8px; /* Button inner gap. */
+  --space-3: 12px; /* Small button side padding; tile title vertical padding. */
+  --space-4: 16px; /* Header vertical padding; tile title side padding; grid gap. */
+  --space-5: 20px; /* Page gutter (container side padding). */
+  --space-6: 24px; /* Eyebrow → gold rule → lead stacking. */
+  --space-8: 32px; /* Button side padding (large); footer vertical padding; before the CTA. */
+  --space-16: 64px; /* Content section vertical padding. */
+  --space-24: 96px; /* Hero vertical padding. */
+  --container-max: 1152px; /* Max content width (Tailwind max-w-6xl), centered. */
+  --radius-sm: 2px; /* Tiny chips (calc(radius − 4px)). */
+  --radius-md: 4px; /* Buttons and partner tiles (calc(radius − 2px)). The default. */
+  --radius: 6px; /* Base radius (.375rem): popovers, larger panels. */
+  --font-display: "Libre Baskerville", Georgia, serif;
+  --font-sans: "Source Sans 3", system-ui, sans-serif;
+  --text-h1: 400 48px/60px var(--font-display);
+  --text-h1-mobile: 400 36px/45px var(--font-display);
+  --text-h2: 400 24px/32px var(--font-display);
+  --text-tile-title: 400 14px/20px var(--font-display);
+  --text-lead: 400 18px/28px var(--font-sans);
+  --text-body: 400 16px/24px var(--font-sans);
+  --text-button: 600 14px/20px var(--font-sans);
+  --text-button-sm: 600 12px/16px var(--font-sans);
+  --text-caption: 400 12px/16px var(--font-sans);
+  --text-eyebrow: 600 11px/16.5px var(--font-sans);
+}
+.h1 {
+  font-family: var(--font-display);
+  font-size: 48px;
+  line-height: 60px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.h1-mobile {
+  font-family: var(--font-display);
+  font-size: 36px;
+  line-height: 45px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.h2 {
+  font-family: var(--font-display);
+  font-size: 24px;
+  line-height: 32px;
+  font-weight: 400;
+  letter-spacing: -0.01em;
+}
+.tile-title {
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.lead {
+  font-family: var(--font-sans);
+  font-size: 18px;
+  line-height: 28px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.body {
+  font-family: var(--font-sans);
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.button {
+  font-family: var(--font-sans);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.button-sm {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0;
+}
+.caption {
+  font-family: var(--font-sans);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 400;
+  letter-spacing: 0;
+}
+.eyebrow {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 16.5px;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+}
