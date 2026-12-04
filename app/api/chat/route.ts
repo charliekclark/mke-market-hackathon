@@ -153,7 +153,9 @@ function tools() {
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
 const NVIDIA_URL = process.env.NVIDIA_BASE_URL ?? "https://integrate.api.nvidia.com/v1";
-const NVIDIA_MODEL = process.env.NVIDIA_MODEL ?? "nvidia/nemotron-3-ultra-550b-a55b";
+const NVIDIA_MODEL = (process.env.NVIDIA_MODEL ?? "").trim() || "nvidia/nemotron-3-ultra-550b-a55b";
+/** Tolerate a pasted key with quotes, whitespace/newlines, or a leading "Bearer ". */
+const nvidiaKey = () => (process.env.NVIDIA_API_KEY ?? "").trim().replace(/^["']|["']$/g, "").replace(/^Bearer\s+/i, "").trim();
 
 /** Nemotron via NVIDIA's OpenAI-compatible API: same tools, plain tool-calling loop. */
 async function chatNvidia(messages: ChatMessage[], context?: string): Promise<string> {
@@ -165,11 +167,11 @@ async function chatNvidia(messages: ChatMessage[], context?: string): Promise<st
   for (let i = 0; i < 8; i++) {
     const r = await fetch(`${NVIDIA_URL}/chat/completions`, {
       method: "POST",
-      headers: { "Content-Type": "application/json", Authorization: `Bearer ${process.env.NVIDIA_API_KEY}` },
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${nvidiaKey()}` },
       body: JSON.stringify({ model: NVIDIA_MODEL, messages: convo, tools: oaTools, tool_choice: "auto", temperature: 0.2, max_tokens: 4096 }),
     });
     const body = await r.text();
-    if (!r.ok) throw new Error(`NVIDIA API ${r.status}: ${body.slice(0, 300)}`);
+    if (!r.ok) throw new Error(`NVIDIA API ${r.status} (model ${NVIDIA_MODEL}): ${body.slice(0, 300)}`);
     const msg = JSON.parse(body).choices?.[0]?.message;
     if (!msg) throw new Error("NVIDIA API returned no message");
     convo.push(msg);
@@ -188,7 +190,7 @@ async function chatNvidia(messages: ChatMessage[], context?: string): Promise<st
 }
 
 export async function POST(req: NextRequest) {
-  if (!process.env.NVIDIA_API_KEY) {
+  if (!nvidiaKey()) {
     return NextResponse.json({ error: "Chat is not configured yet: add NVIDIA_API_KEY in the Vercel project settings and redeploy." }, { status: 503 });
   }
   try {
