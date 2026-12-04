@@ -1,4 +1,3 @@
-import Anthropic from "@anthropic-ai/sdk";
 import { betaTool } from "@anthropic-ai/sdk/helpers/beta/json-schema";
 import { NextRequest, NextResponse } from "next/server";
 import { getMarkets, supabase } from "@/lib/supabase";
@@ -21,6 +20,7 @@ Answer questions about the Milwaukee metro (Milwaukee, Waukesha, Ozaukee and Was
 - CoStar multifamily (licensed): submarket snapshots, market history/forecast by quality slice, under-construction pipeline. CoStar submarkets do not match municipal borders; say which submarket a figure covers.
 
 Rules:
+- IMPORTANT: The data in this deployment is SYNTHETIC demo data modeled on the sources above, not real measurements. Begin every answer with one short line saying so, and treat source names and vintages as the format the data follows, not as proof the figures are real.
 - Use tools for every number. Never invent figures; if data is missing, say which source hasn't been loaded.
 - Name the source and vintage for each figure (e.g. "ACS 2020-2024", "ZORI Oct 2026").
 - ACS figures are 5-year estimates with margins of error; say so when comparing small places or tracts.
@@ -179,33 +179,51 @@ function tools() {
 
 type ChatMessage = { role: "user" | "assistant"; content: string };
 
-export async function POST(req: NextRequest) {
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return NextResponse.json({ error: "Chat is not configured yet: add ANTHROPIC_API_KEY in the Vercel project settings." }, { status: 503 });
+const NVIDIA_URL = process.env.NVIDIA_BASE_URL ?? "https://integrate.api.nvidia.com/v1";
+const NVIDIA_MODEL = (process.env.NVIDIA_MODEL ?? "").trim() || "nvidia/nemotron-3-ultra-550b-a55b";
+/** Tolerate a pasted key with quotes, whitespace/newlines, or a leading "Bearer ". */
+const nvidiaKey = () => (process.env.NVIDIA_API_KEY ?? "").trim().replace(/^["']|["']$/g, "").replace(/^Bearer\s+/i, "").trim();
+
+/** Nemotron via NVIDIA's OpenAI-compatible API: same tools, plain tool-calling loop. */
+async function chatNvidia(messages: ChatMessage[], context?: string): Promise<string> {
+  const defs = tools() as any[];
+  const byName = new Map(defs.map((t) => [t.name, t]));
+  const oaTools = defs.map((t) => ({ type: "function", function: { name: t.name, description: t.description, parameters: t.input_schema } }));
+  const system = context ? `${SYSTEM}\n\nThe user currently has these municipalities selected on the map: ${context}` : SYSTEM;
+  const convo: any[] = [{ role: "system", content: system }, ...messages.slice(-20).map((m) => ({ role: m.role, content: m.content }))];
+  for (let i = 0; i < 8; i++) {
+    const r = await fetch(`${NVIDIA_URL}/chat/completions`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", Authorization: `Bearer ${nvidiaKey()}` },
+      body: JSON.stringify({ model: NVIDIA_MODEL, messages: convo, tools: oaTools, tool_choice: "auto", temperature: 0.2, max_tokens: 4096 }),
+    });
+    const body = await r.text();
+    if (!r.ok) throw new Error(`NVIDIA API ${r.status} (model ${NVIDIA_MODEL}): ${body.slice(0, 300)}`);
+    const msg = JSON.parse(body).choices?.[0]?.message;
+    if (!msg) throw new Error("NVIDIA API returned no message");
+    convo.push(msg);
+    if (!msg.tool_calls?.length) return msg.content || "(no answer)";
+    const results = await Promise.all(msg.tool_calls.map(async (call: any) => {
+      let out: string;
+      try {
+        const tool = byName.get(call.function.name);
+        out = tool ? String(await tool.run(JSON.parse(call.function.arguments || "{}"))) : `Unknown tool ${call.function.name}`;
+      } catch (e) { out = `Tool error: ${e instanceof Error ? e.message : String(e)}`; }
+      return { role: "tool", tool_call_id: call.id, content: out.slice(0, 60000) };
+    }));
+    convo.push(...results);
   }
-  const { messages, context } = (await req.json()) as { messages: ChatMessage[]; context?: string };
-  const client = new Anthropic();
+  return "I couldn't finish that within the tool-call limit. Try a narrower question.";
+}
+
+export async function POST(req: NextRequest) {
+  if (!nvidiaKey()) {
+    return NextResponse.json({ error: "Chat is not configured yet: add NVIDIA_API_KEY in the Vercel project settings and redeploy." }, { status: 503 });
+  }
   try {
-    const final = await client.beta.messages.toolRunner({
-      model: "claude-opus-5-5",
-      max_tokens: 16000,
-      thinking: { type: "adaptive" },
-      output_config: { effort: "medium" },
-      betas: ["server-side-fallback-2026-07-01"],
-      fallbacks: "default",
-      thread: false,
-      max_iterations: 12,
-      system: context ? `${SYSTEM}\n\nThe user currently has these municipalities selected on the map: ${context}` : SYSTEM,
-      tools: tools(),
-      messages: messages.slice(-20).map((m) => ({ role: m.role, content: m.content })),
-    } as any);
-    if (final.stop_reason === "refusal") return NextResponse.json({ reply: "The model declined to answer that request." });
-    const reply = final.content.flatMap((b: any) => (b.type === "text" ? [b.text] : [])).join("\n\n");
-    return NextResponse.json({ reply: reply || "(no answer)" });
+    const { messages, context } = (await req.json()) as { messages: ChatMessage[]; context?: string };
+    return NextResponse.json({ reply: await chatNvidia(messages, context) });
   } catch (e) {
-    if (e instanceof Anthropic.RateLimitError) return NextResponse.json({ error: "Rate limited — try again shortly." }, { status: 429 });
-    if (e instanceof Anthropic.AuthenticationError) return NextResponse.json({ error: "ANTHROPIC_API_KEY is invalid." }, { status: 500 });
-    if (e instanceof Anthropic.APIError) return NextResponse.json({ error: `Claude API error ${e.status}: ${e.message}` }, { status: 502 });
-    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 500 });
+    return NextResponse.json({ error: e instanceof Error ? e.message : String(e) }, { status: 502 });
   }
 }
